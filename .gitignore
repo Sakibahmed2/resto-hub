@@ -6,6 +6,7 @@ obj/
 *.user
 *.suo
 publish/
+.env
 
 # React / Node
 frontend/node_modules/
