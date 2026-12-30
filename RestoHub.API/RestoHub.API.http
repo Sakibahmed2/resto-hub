@@ -1,0 +1,11 @@
+@RestoHub.API_HostAddress = http://localhost:5054
+
+GET {{RestoHub.API_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{RestoHub.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

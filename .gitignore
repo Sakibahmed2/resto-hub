@@ -1,0 +1,18 @@
+@"
+# .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+publish/
+
+# React / Node
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+
+# Secrets (keep template appsettings.json, ignore local overrides)
+appsettings.Local.json
+appsettings.Production.json
+"@ | Out-File -FilePath .gitignore -Encoding utf8

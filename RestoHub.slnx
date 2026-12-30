@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="RestoHub.API/RestoHub.API.csproj" />
+  <Project Path="RestoHub.BLL/RestoHub.BLL.csproj" />
+  <Project Path="RestoHub.DAL/RestoHub.DAL.csproj" />
+</Solution>
