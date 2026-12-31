@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using RestoHub.API.Hubs;
 using RestoHub.BLL.DTOs;
 using RestoHub.BLL.Services;
 
@@ -10,8 +12,13 @@ namespace RestoHub.API.Controllers;
 public class OrdersController : ControllerBase
 {
     private readonly OrderService _service;
+    private readonly IHubContext<AdminAlertsHub> _hub;
 
-    public OrdersController(OrderService service) => _service = service;
+    public OrdersController(OrderService service, IHubContext<AdminAlertsHub> hub)
+    {
+        _service = service;
+        _hub = hub;
+    }
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateOrderDto dto)
@@ -20,7 +27,16 @@ public class OrdersController : ControllerBase
         if (error is not null)
             return BadRequest(new { message = error });
 
-        return CreatedAtAction(nameof(Track), new { code = data!.OrderCode }, data);
+        await _hub.Clients.All.SendAsync("NewOrder", new
+        {
+            data!.OrderCode,
+            data.GuestName,
+            data.TotalAmount,
+            itemCount = data.Items.Count,
+            data.CreatedAt
+        });
+
+        return CreatedAtAction(nameof(Track), new { code = data.OrderCode }, data);
     }
 
     [HttpGet("track/{code}")]

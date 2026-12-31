@@ -45,7 +45,24 @@ builder.Services.AddAuthentication(options =>
         ValidAudience = jwtSection["Audience"],
         IssuerSigningKey = new SymmetricSecurityKey(key)
     };
+
+    // Allow SignalR to read JWT from query string during WebSocket handshake
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            var path = context.HttpContext.Request.Path;
+
+            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/admin-alerts"))
+                context.Token = accessToken;
+
+            return Task.CompletedTask;
+        }
+    };
 });
+
+builder.Services.AddSignalR();
 
 builder.Services.AddAuthorization();
 
@@ -119,6 +136,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors("AllowFrontend");
 app.UseAuthentication();
+app.MapHub<RestoHub.API.Hubs.AdminAlertsHub>("/hubs/admin-alerts");
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
