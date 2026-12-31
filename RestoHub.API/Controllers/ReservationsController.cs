@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using RestoHub.API.Hubs;
 using RestoHub.BLL.DTOs;
 using RestoHub.BLL.Services;
 
@@ -10,8 +12,13 @@ namespace RestoHub.API.Controllers;
 public class ReservationsController : ControllerBase
 {
     private readonly ReservationService _service;
+    private readonly IHubContext<AdminAlertsHub> _hub;
 
-    public ReservationsController(ReservationService service) => _service = service;
+    public ReservationsController(ReservationService service, IHubContext<AdminAlertsHub> hub)
+    {
+        _service = service;
+        _hub = hub;
+    }
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateReservationDto dto)
@@ -20,7 +27,17 @@ public class ReservationsController : ControllerBase
         if (error is not null)
             return BadRequest(new { message = error });
 
-        return CreatedAtAction(nameof(Track), new { code = data!.BookingCode }, data);
+        await _hub.Clients.All.SendAsync("NewReservation", new
+        {
+            data!.BookingCode,
+            data.GuestName,
+            data.TableNumber,
+            data.PartySize,
+            data.ReservationDate,
+            data.TimeSlot
+        });
+
+        return CreatedAtAction(nameof(Track), new { code = data.BookingCode }, data);
     }
 
     [HttpGet("track/{code}")]
@@ -48,5 +65,23 @@ public class ReservationsController : ControllerBase
             return error == "Reservation not found." ? NotFound(new { message = error }) : BadRequest(new { message = error });
 
         return NoContent();
+    }
+
+    [HttpPost("cancel")]
+    public async Task<IActionResult> CancelByGuest([FromBody] CancelReservationDto dto)
+    {
+        var (ok, error) = await _service.CancelByGuestAsync(dto);
+        if (!ok)
+            return error == "Reservation not found."
+                ? NotFound(new { message = error })
+                : BadRequest(new { message = error });
+
+        await _hub.Clients.All.SendAsync("ReservationCancelled", new
+        {
+            bookingCode = dto.BookingCode.Trim().ToUpperInvariant(),
+            cancelledAt = DateTime.UtcNow
+        });
+
+        return Ok(new { message = "Your reservation has been cancelled." });
     }
 }

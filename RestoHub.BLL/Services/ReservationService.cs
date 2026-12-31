@@ -32,6 +32,14 @@ public class ReservationService
         if (table.Capacity < dto.PartySize)
             return (null, $"Table {table.TableNumber} only seats up to {table.Capacity} guests.");
 
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (dto.ReservationDate < today)
+            return (null, "Reservation date cannot be in the past.");
+
+        if (dto.ReservationDate == today && dto.TimeSlot <= TimeOnly.FromDateTime(DateTime.UtcNow))
+            return (null, "Time slot for today must be in the future.");
+
         // Prevent double booking for the same table, date, and slot
         var isAlreadyBooked = await _db.Reservations.AnyAsync(r =>
             r.DiningTableId == dto.DiningTableId
@@ -132,4 +140,30 @@ public class ReservationService
 
         return $"{prefix}-{new string(suffix)}";
     }
+
+    public async Task<(bool Ok, string? Error)> CancelByGuestAsync(CancelReservationDto dto)
+{
+    var code = dto.BookingCode.Trim().ToUpperInvariant();
+    var phone = dto.GuestPhone.Trim();
+
+    var reservation = await _db.Reservations
+        .FirstOrDefaultAsync(r => r.BookingCode == code);
+
+    if (reservation is null)
+        return (false, "Reservation not found.");
+
+    // Normalize whitespace/dashes so "+880 1712-345678" matches "+8801712345678"
+    static string NormalizePhone(string value) =>
+        new(value.Where(char.IsDigit).ToArray());
+
+    if (NormalizePhone(reservation.GuestPhone) != NormalizePhone(phone))
+        return (false, "Phone number does not match this booking.");
+
+    if (reservation.Status is "Cancelled" or "Completed" or "Seated")
+        return (false, $"Reservation cannot be cancelled because it is already {reservation.Status}.");
+
+    reservation.Status = "Cancelled";
+    await _db.SaveChangesAsync();
+    return (true, null);
+}
 }
