@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react';
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable react-hooks/immutability */
+import { useEffect, useState, type FormEvent } from 'react';
 import { X, Plus, Minus, CheckCircle2, ShoppingBag } from 'lucide-react';
-import { useCart } from '../context/CartContext';
-import api, { getErrorMessage } from '../api/client';
-import type { Order } from '../types';
+import { useCart } from '../../context/CartContext';
+import type { Order } from '../../types';
+import api, { getErrorMessage } from '../../api/client';
 
 export default function CartDrawer() {
     const { items, isOpen, setIsOpen, updateQty, clearCart, subtotal } = useCart();
@@ -12,7 +14,22 @@ export default function CartDrawer() {
     const [error, setError] = useState('');
     const [receipt, setReceipt] = useState<Order | null>(null);
 
-    if (!isOpen) return null;
+    // Close on Escape key
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && isOpen) closeDrawer();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isOpen]);
+
+    const closeDrawer = () => {
+        setIsOpen(false);
+        setTimeout(() => {
+            setReceipt(null);
+            setError('');
+        }, 300);
+    };
 
     const handleCheckout = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -38,8 +55,22 @@ export default function CartDrawer() {
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs">
-            <div className="flex h-full w-full max-w-md flex-col border-l border-border bg-surface shadow-2xl">
+        <div
+            aria-hidden={!isOpen}
+            className={`fixed inset-0 z-50 flex justify-end transition-opacity duration-300 ${isOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+                }`}
+        >
+            {/* Backdrop */}
+            <div
+                onClick={closeDrawer}
+                className="absolute inset-0 bg-black/70 backdrop-blur-xs transition-opacity duration-300"
+            />
+
+            {/* Sliding Panel */}
+            <aside
+                className={`relative flex h-full w-full max-w-md flex-col border-l border-border bg-surface shadow-2xl transition-transform duration-300 ease-out ${isOpen ? 'translate-x-0' : 'translate-x-full'
+                    }`}
+            >
                 <div className="flex items-center justify-between border-b border-border px-6 py-4">
                     <div className="flex items-center gap-2.5">
                         <ShoppingBag className="h-5 w-5 text-brand" />
@@ -47,7 +78,7 @@ export default function CartDrawer() {
                     </div>
                     <button
                         type="button"
-                        onClick={() => { setIsOpen(false); setReceipt(null); }}
+                        onClick={closeDrawer}
                         aria-label="Close cart"
                         className="rounded-lg p-1.5 text-secondary transition hover:bg-elevated hover:text-ink cursor-pointer"
                     >
@@ -77,7 +108,10 @@ export default function CartDrawer() {
                     ) : (
                         <div className="space-y-3">
                             {items.map((item) => (
-                                <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-elevated p-3.5">
+                                <div
+                                    key={item.id}
+                                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-elevated p-3.5"
+                                >
                                     <div className="min-w-0">
                                         <p className="truncate text-sm font-semibold text-ink">{item.name}</p>
                                         <p className="mt-0.5 text-xs text-secondary">${item.price.toFixed(2)} each</p>
@@ -137,7 +171,7 @@ export default function CartDrawer() {
                         </button>
                     </form>
                 )}
-            </div>
+            </aside>
         </div>
     );
 }

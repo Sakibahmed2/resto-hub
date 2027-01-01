@@ -1,17 +1,23 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
-import CartDrawer from './components/CartDrawer';
-import MenuPage from './pages/MenuPage';
-import ReservePage from './pages/ReservePage';
-import TrackPage from './pages/TrackPage';
-import AdminLoginPage from './pages/AdminLoginPage';
-import AdminDashboard from './pages/AdminDashboardPage';
-import Navbar from './components/NavBar';
+
+import PublicLayout from './layouts/PublicLayout';
+import AdminLayout from './layouts/AdminLayout';
+import MenuPage from './pages/public/Menu';
+import MenuDetailsPage from './pages/public/MenuDetails';
+import ReservePage from './pages/public/Reserve';
+import TrackPage from './pages/public/Track';
+import AdminLoginPage from './pages/Login';
+import AdminOverviewPage from './pages/admin/AdminDashboard';
+import AdminReservationsPage from './pages/admin/AdminReservations';
+import AdminOrdersPage from './pages/admin/AdminOrder';
+import AdminAlertsPage from './pages/admin/AdminAlerts';
+
 
 function ProtectedAdmin() {
   const { isAdmin } = useAuth();
-  return isAdmin ? <AdminDashboard /> : <Navigate to="/admin/login" replace />;
+  return isAdmin ? <AdminLayout /> : <Navigate to="/admin/login" replace />;
 }
 
 export default function App() {
@@ -19,14 +25,23 @@ export default function App() {
     <AuthProvider>
       <CartProvider>
         <BrowserRouter>
-          <Navbar />
-          <CartDrawer />
           <Routes>
-            <Route path="/" element={<MenuPage />} />
-            <Route path="/reserve" element={<ReservePage />} />
-            <Route path="/track" element={<TrackPage />} />
-            <Route path="/admin/login" element={<AdminLoginPage />} />
-            <Route path="/admin" element={<ProtectedAdmin />} />
+            {/* Public / Guest Pages */}
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<MenuPage />} />
+              <Route path="/menu/:id" element={<MenuDetailsPage />} />
+              <Route path="/reserve" element={<ReservePage />} />
+              <Route path="/track" element={<TrackPage />} />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+            </Route>
+
+            {/* Protected Admin Console (separate nested pages) */}
+            <Route path="/admin" element={<ProtectedAdmin />}>
+              <Route index element={<AdminOverviewPage />} />
+              <Route path="reservations" element={<AdminReservationsPage />} />
+              <Route path="orders" element={<AdminOrdersPage />} />
+              <Route path="alerts" element={<AdminAlertsPage />} />
+            </Route>
           </Routes>
         </BrowserRouter>
       </CartProvider>

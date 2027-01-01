@@ -1,10 +1,11 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState } from 'react';
-import { Search, Leaf, Plus } from 'lucide-react';
-import api from '../api/client';
-import { useCart } from '../context/CartContext';
-import { getFoodImageUrl } from '../utils/foodImages';
-import type { MenuCategory, MenuItem } from '../types';
+import { Search, Leaf, Plus, Check } from 'lucide-react';
+import api from '../../api/client';
+import { useCart } from '../../context/CartContext';
+import { getFoodImageUrl } from '../../utils/foodImages';
+import type { MenuCategory, MenuItem } from '../../types';
+import { Link } from 'react-router-dom';
 
 export default function MenuPage() {
     const [categories, setCategories] = useState<MenuCategory[]>([]);
@@ -13,7 +14,7 @@ export default function MenuPage() {
     const [vegOnly, setVegOnly] = useState(false);
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(true);
-    const { addItem } = useCart();
+    const { toggleItem, isInCart } = useCart();
 
     useEffect(() => {
         api.get<MenuCategory[]>('/menu/categories').then((res) => setCategories(res.data));
@@ -122,12 +123,14 @@ export default function MenuPage() {
                             className="card group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-brand/50"
                         >
                             <div className="relative aspect-16/10 w-full overflow-hidden bg-elevated">
-                                <img
-                                    src={getFoodImageUrl(item.name, item.categoryName, item.imageUrl)}
-                                    alt={item.name}
-                                    loading="lazy"
-                                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                />
+                                <Link to={`/menu/${item.id}`}>
+                                    <img
+                                        src={getFoodImageUrl(item.name, item.categoryName, item.imageUrl)}
+                                        alt={item.name}
+                                        loading="lazy"
+                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                    />
+                                </Link>
                                 <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/55 via-transparent to-transparent" />
                                 {item.isVegetarian && (
                                     <span className="badge-veg absolute right-3 top-3">
@@ -151,15 +154,40 @@ export default function MenuPage() {
                                     <span className="text-xl font-bold tabular-nums text-ink">
                                         ${item.price.toFixed(2)}
                                     </span>
-                                    <button type="button" onClick={() => addItem(item)} className="btn-primary py-2">
-                                        <Plus className="h-4 w-4" /> Add
-                                    </button>
+
+                                    {(() => {
+                                        const inCart = isInCart(item.id);
+                                        return (
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleItem(item)}
+                                                className={
+                                                    inCart
+                                                        ? 'group/btn inline-flex items-center gap-1.5 rounded-xl border border-success/40 bg-success/15 px-4 py-2 text-sm font-semibold text-success transition hover:border-danger/50 hover:bg-danger/15 hover:text-danger cursor-pointer'
+                                                        : 'btn-primary py-2'
+                                                }
+                                            >
+                                                {inCart ? (
+                                                    <>
+                                                        <Check className="h-4 w-4 group-hover/btn:hidden" />
+                                                        <span className="group-hover/btn:hidden">Added</span>
+                                                        <span className="hidden group-hover/btn:inline">Remove</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Plus className="h-4 w-4" /> Add
+                                                    </>
+                                                )}
+                                            </button>
+                                        );
+                                    })()}
                                 </div>
                             </div>
                         </article>
                     ))}
                 </div>
-            )}
-        </main>
+            )
+            }
+        </main >
     );
 }
