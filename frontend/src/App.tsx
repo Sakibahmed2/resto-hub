@@ -13,6 +13,9 @@ import AdminOverviewPage from './pages/admin/AdminDashboard';
 import AdminReservationsPage from './pages/admin/AdminReservations';
 import AdminOrdersPage from './pages/admin/AdminOrder';
 import AdminAlertsPage from './pages/admin/AdminAlerts';
+import AdminMenuPage from './pages/admin/AdminMenu';
+import AdminMenuCreatePage from './pages/admin/AddMenu';
+import AdminMenuEditPage from './pages/admin/EditMenu';
 
 
 function ProtectedAdmin() {
@@ -38,6 +41,9 @@ export default function App() {
             {/* Protected Admin Console (separate nested pages) */}
             <Route path="/admin" element={<ProtectedAdmin />}>
               <Route index element={<AdminOverviewPage />} />
+              <Route path="menu" element={<AdminMenuPage />} />
+              <Route path="menu/new" element={<AdminMenuCreatePage />} />
+              <Route path="menu/:id/edit" element={<AdminMenuEditPage />} />
               <Route path="reservations" element={<AdminReservationsPage />} />
               <Route path="orders" element={<AdminOrdersPage />} />
               <Route path="alerts" element={<AdminAlertsPage />} />

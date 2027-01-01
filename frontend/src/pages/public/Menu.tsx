@@ -1,11 +1,11 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState } from 'react';
-import { Search, Leaf, Plus, Check } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, Leaf, Plus, Search } from 'lucide-react';
 import api from '../../api/client';
 import { useCart } from '../../context/CartContext';
 import { getFoodImageUrl } from '../../utils/foodImages';
 import type { MenuCategory, MenuItem } from '../../types';
-import { Link } from 'react-router-dom';
 
 export default function MenuPage() {
     const [categories, setCategories] = useState<MenuCategory[]>([]);
@@ -34,7 +34,8 @@ export default function MenuPage() {
     }, [selectedCat, vegOnly, search]);
 
     return (
-        <main className="mx-auto max-w-6xl px-4 py-10">
+        <main className="mx-auto w-full max-w-6xl overflow-x-clip px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+            {/* Header */}
             <div className="mb-8 text-center sm:text-left">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">
                     Crafted Fresh Daily
@@ -47,12 +48,13 @@ export default function MenuPage() {
                 </p>
             </div>
 
+            {/* Filters & Search */}
             <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex flex-wrap gap-2">
+                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
                     <button
                         type="button"
                         onClick={() => setSelectedCat('')}
-                        className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-all duration-200 cursor-pointer ${selectedCat === ''
+                        className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-all duration-200 cursor-pointer ${selectedCat === ''
                             ? 'border-transparent bg-brand text-bg font-semibold shadow-sm shadow-brand/25'
                             : 'border-border bg-surface text-secondary hover:border-brand/50 hover:text-ink'
                             }`}
@@ -64,7 +66,7 @@ export default function MenuPage() {
                             type="button"
                             key={cat.id}
                             onClick={() => setSelectedCat(String(cat.id))}
-                            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-all duration-200 cursor-pointer ${selectedCat === String(cat.id)
+                            className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-all duration-200 cursor-pointer ${selectedCat === String(cat.id)
                                 ? 'border-transparent bg-brand text-bg font-semibold shadow-sm shadow-brand/25'
                                 : 'border-border bg-surface text-secondary hover:border-brand/50 hover:text-ink'
                                 }`}
@@ -74,8 +76,8 @@ export default function MenuPage() {
                     ))}
                 </div>
 
-                <div className="flex items-center gap-2.5">
-                    <div className="relative flex-1 sm:w-64">
+                <div className="flex w-full items-center gap-2.5 lg:w-auto">
+                    <div className="relative flex-1 lg:w-64">
                         <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted" />
                         <input
                             type="text"
@@ -88,7 +90,7 @@ export default function MenuPage() {
                     <button
                         type="button"
                         onClick={() => setVegOnly((v) => !v)}
-                        className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium transition-all duration-200 cursor-pointer ${vegOnly
+                        className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium transition-all duration-200 cursor-pointer ${vegOnly
                             ? 'border-success/50 bg-success/15 text-success'
                             : 'border-border bg-surface text-secondary hover:border-success/40 hover:text-ink'
                             }`}
@@ -98,8 +100,9 @@ export default function MenuPage() {
                 </div>
             </div>
 
+            {/* Menu Grid */}
             {loading ? (
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
                     {Array.from({ length: 6 }).map((_, idx) => (
                         <div key={idx} className="card overflow-hidden animate-pulse">
                             <div className="aspect-16/10 bg-elevated" />
@@ -116,78 +119,82 @@ export default function MenuPage() {
                     <p className="text-sm text-secondary">No dishes match your filters.</p>
                 </div>
             ) : (
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {items.map((item) => (
-                        <article
-                            key={item.id}
-                            className="card group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-brand/50"
-                        >
-                            <div className="relative aspect-16/10 w-full overflow-hidden bg-elevated">
-                                <Link to={`/menu/${item.id}`}>
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+                    {items.map((item) => {
+                        const inCart = isInCart(item.id);
+                        return (
+                            <article
+                                key={item.id}
+                                className="card group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-brand/50"
+                            >
+                                <Link
+                                    to={`/menu/${item.id}`}
+                                    state={{ item }}
+                                    className="relative block aspect-16/10 w-full overflow-hidden bg-elevated"
+                                >
                                     <img
                                         src={getFoodImageUrl(item.name, item.categoryName, item.imageUrl)}
                                         alt={item.name}
                                         loading="lazy"
                                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                     />
+                                    <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/55 via-transparent to-transparent" />
+                                    {item.isVegetarian && (
+                                        <span className="badge-veg absolute right-3 top-3">
+                                            <Leaf className="h-3 w-3" /> Veg
+                                        </span>
+                                    )}
                                 </Link>
-                                <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/55 via-transparent to-transparent" />
-                                {item.isVegetarian && (
-                                    <span className="badge-veg absolute right-3 top-3">
-                                        <Leaf className="h-3 w-3" /> Veg
-                                    </span>
-                                )}
-                            </div>
 
-                            <div className="flex flex-1 flex-col justify-between p-5 text-left">
-                                <div>
-                                    <span className="text-xs font-semibold uppercase tracking-wider text-brand">
-                                        {item.categoryName}
-                                    </span>
-                                    <h3 className="mt-1.5 text-lg font-bold leading-snug text-ink">{item.name}</h3>
-                                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-secondary">
-                                        {item.description}
-                                    </p>
+                                <div className="flex flex-1 flex-col justify-between p-4 text-left sm:p-5">
+                                    <div className="min-w-0">
+                                        <span className="text-xs font-semibold uppercase tracking-wider text-brand">
+                                            {item.categoryName}
+                                        </span>
+                                        <Link
+                                            to={`/menu/${item.id}`}
+                                            state={{ item }}
+                                            className="mt-1.5 block min-w-0 text-lg font-bold leading-snug text-ink transition hover:text-brand"
+                                        >
+                                            <span className="line-clamp-1">{item.name}</span>
+                                        </Link>
+                                        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-secondary">
+                                            {item.description}
+                                        </p>
+                                    </div>
+
+                                    <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4">
+                                        <span className="text-xl font-bold tabular-nums text-ink">
+                                            ${item.price.toFixed(2)}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => toggleItem(item)}
+                                            className={
+                                                inCart
+                                                    ? 'group/btn inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-success/40 bg-success/15 px-4 py-2 text-sm font-semibold text-success transition hover:border-danger/50 hover:bg-danger/15 hover:text-danger cursor-pointer'
+                                                    : 'btn-primary shrink-0 py-2'
+                                            }
+                                        >
+                                            {inCart ? (
+                                                <>
+                                                    <Check className="h-4 w-4 group-hover/btn:hidden" />
+                                                    <span className="group-hover/btn:hidden">Added</span>
+                                                    <span className="hidden group-hover/btn:inline">Remove</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Plus className="h-4 w-4" /> Add
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
                                 </div>
-
-                                <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
-                                    <span className="text-xl font-bold tabular-nums text-ink">
-                                        ${item.price.toFixed(2)}
-                                    </span>
-
-                                    {(() => {
-                                        const inCart = isInCart(item.id);
-                                        return (
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleItem(item)}
-                                                className={
-                                                    inCart
-                                                        ? 'group/btn inline-flex items-center gap-1.5 rounded-xl border border-success/40 bg-success/15 px-4 py-2 text-sm font-semibold text-success transition hover:border-danger/50 hover:bg-danger/15 hover:text-danger cursor-pointer'
-                                                        : 'btn-primary py-2'
-                                                }
-                                            >
-                                                {inCart ? (
-                                                    <>
-                                                        <Check className="h-4 w-4 group-hover/btn:hidden" />
-                                                        <span className="group-hover/btn:hidden">Added</span>
-                                                        <span className="hidden group-hover/btn:inline">Remove</span>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Plus className="h-4 w-4" /> Add
-                                                    </>
-                                                )}
-                                            </button>
-                                        );
-                                    })()}
-                                </div>
-                            </div>
-                        </article>
-                    ))}
+                            </article>
+                        );
+                    })}
                 </div>
-            )
-            }
-        </main >
+            )}
+        </main>
     );
 }

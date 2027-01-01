@@ -6,6 +6,7 @@ import {
     LayoutDashboard,
     LogOut,
     ShoppingBag,
+    Utensils,
     UtensilsCrossed,
     X,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ interface AdminSidebarProps {
 
 const NAV_ITEMS = [
     { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
+    { to: '/admin/menu', label: 'Menu', icon: Utensils, end: false },
     { to: '/admin/reservations', label: 'Reservations', icon: CalendarDays, end: false },
     { to: '/admin/orders', label: 'Orders', icon: ShoppingBag, end: false },
     { to: '/admin/alerts', label: 'Live Alerts', icon: Bell, end: false },

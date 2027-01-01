@@ -48,14 +48,31 @@ export default function AdminLayout() {
 
     const refresh = useCallback(async () => {
         try {
-            const [sumRes, rsvRes, ordRes] = await Promise.all([
+            const [sumRes, rsvRes, ordRes] = await Promise.allSettled([
                 api.get<DashboardSummary>('/admin/dashboard'),
-                api.get<PagedResponse<Reservation>>('/reservations'),
-                api.get<PagedResponse<Order>>('/orders'),
+                api.get<PagedResponse<Reservation> | Reservation[]>('/reservations'),
+                api.get<PagedResponse<Order> | Order[]>('/orders'),
             ]);
-            setSummary(sumRes.data);
-            setReservations(rsvRes.data.items);
-            setOrders(ordRes.data.items);
+
+            if (sumRes.status === 'fulfilled') {
+                setSummary(sumRes.value.data);
+            } else {
+                console.error('Dashboard error:', sumRes.reason);
+            }
+
+            if (rsvRes.status === 'fulfilled') {
+                const data = rsvRes.value.data;
+                setReservations(Array.isArray(data) ? data : data.items ?? []);
+            } else {
+                console.error('Reservations error:', rsvRes.reason);
+            }
+
+            if (ordRes.status === 'fulfilled') {
+                const data = ordRes.value.data;
+                setOrders(Array.isArray(data) ? data : data.items ?? []);
+            } else {
+                console.error('Orders error:', ordRes.reason);
+            }
         } finally {
             setLoading(false);
         }
