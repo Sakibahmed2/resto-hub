@@ -142,10 +142,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+
 app.UseHttpsRedirection();
-app.UseCors("AllowFrontend");
+app.UseCors("FrontendPolicy");
 app.UseAuthentication();
-app.MapHub<RestoHub.API.Hubs.AdminAlertsHub>("/hubs/admin-alerts");
 app.UseAuthorization();
+app.MapHub<RestoHub.API.Hubs.AdminAlertsHub>("/hubs/admin-alerts");
 app.MapControllers();
 app.Run();
